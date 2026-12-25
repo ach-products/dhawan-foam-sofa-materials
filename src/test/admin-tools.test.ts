@@ -23,8 +23,8 @@ describe('enquiries', () => {
     expect(readLines('nonsense')).toEqual([]);
   });
   it('builds a WhatsApp link only for a real Indian mobile', () => {
-    expect(whatsappLink({ phone: '+919650452530', name: 'Asha', items: [] })).toContain('https://wa.me/919650452530?text=Hello%20Asha');
-    expect(whatsappLink({ phone: 'Not logged in', name: '', items: [] })).toBeNull();
+    expect(whatsappLink({ phone: '+919650452530', name: 'Asha', items: [], total: 0 })).toContain('https://wa.me/919650452530?text=Hello%20Asha');
+    expect(whatsappLink({ phone: 'Not logged in', name: '', items: [], total: 0 })).toBeNull();
   });
   it('shows recent times simply', () => {
     const now = Date.parse('2026-12-26T10:00:00Z');

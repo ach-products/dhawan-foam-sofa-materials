@@ -1,3 +1,6 @@
+import { formatINR } from '@/lib/catalogue';
+import { quantityLabel, splitPrice } from '@/lib/price-edit';
+
 export const ENQUIRY_STATUSES = ['New', 'Called', 'Confirmed', 'Done', 'Cancelled'] as const;
 export type EnquiryStatus = (typeof ENQUIRY_STATUSES)[number];
 export type EnquiryLine = { slug: string; name: string; price: string; quantity: number };
@@ -20,12 +23,14 @@ export function readLines(raw: unknown): EnquiryLine[] {
   });
 }
 
-export function whatsappLink(enquiry: Pick<Enquiry, 'phone' | 'name' | 'items'>): string | null {
+export const lineTotal = (line: EnquiryLine) => (splitPrice(line.price).amount ?? 0) * line.quantity;
+
+export function whatsappLink(enquiry: Pick<Enquiry, 'phone' | 'name' | 'items' | 'total'>): string | null {
   const digits = enquiry.phone.replace(/\D/g, '');
   const number = digits.length === 10 ? `91${digits}` : digits;
   if (!/^91[6-9]\d{9}$/.test(number)) return null;
-  const lines = enquiry.items.map(i => `- ${i.name || i.slug}: ${i.quantity}`).join('\n');
-  return `https://wa.me/${number}?text=${encodeURIComponent(`Hello${enquiry.name ? ` ${enquiry.name}` : ''}, this is Dhawan Foam & Sofa Materials about your enquiry:\n${lines}`)}`;
+  const lines = enquiry.items.map(i => `- ${i.name || i.slug}: ${quantityLabel(i.quantity, i.price)}${i.price ? ` at ${i.price} = ${formatINR(lineTotal(i))}` : ''}`).join('\n');
+  return `https://wa.me/${number}?text=${encodeURIComponent(`Hello${enquiry.name ? ` ${enquiry.name}` : ''}, this is Dhawan Foam & Sofa Materials about your enquiry:\n${lines}\nTotal: ${formatINR(enquiry.total)}`)}`;
 }
 
 export function timeAgo(iso: string, now = Date.now()): string {

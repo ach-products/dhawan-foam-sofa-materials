@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronLeft, ChevronRight, Inbox, MessageCircle, Phone } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Image, Inbox, MessageCircle, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { QuoteDialog } from '@/components/admin/quote-dialog';
 import type { Admin } from '@/components/admin/use-admin';
 import { formatINR, primaryImage } from '@/lib/catalogue';
 import { displayPhoto } from '@/lib/photo-url';
-import { ENQUIRY_STATUSES, NEXT_STEP, timeAgo, whatsappLink, type Enquiry } from '@/lib/enquiry';
+import { quantityLabel } from '@/lib/price-edit';
+import { ENQUIRY_STATUSES, NEXT_STEP, lineTotal, timeAgo, whatsappLink, type Enquiry } from '@/lib/enquiry';
 
 const STEPS: Enquiry['status'][] = ENQUIRY_STATUSES.filter(s => s !== 'Cancelled');
 
@@ -35,10 +37,13 @@ export function EnquiriesView({ admin, openId, onOpen, onBack }: { admin: Admin;
 }
 
 function EnquiryDetail({ admin, enquiry, onBack }: { admin: Admin; enquiry: Enquiry; onBack: () => void }) {
+  const [quoting, setQuoting] = useState(false);
   const [note, setNote] = useState(enquiry.adminNote);
   useEffect(() => { scrollTo(0, 0); }, []);
   const next = NEXT_STEP[enquiry.status];
-  const whatsapp = whatsappLink({ ...enquiry, items: enquiry.items.map(i => ({ ...i, name: i.name || admin.products.find(p => p.slug === i.slug)?.name || i.slug })) });
+  // Older enquiries were saved without names or prices, so fill those from the product.
+  const full: Enquiry = { ...enquiry, items: enquiry.items.map(i => { const p = admin.products.find(x => x.slug === i.slug); return { ...i, name: i.name || p?.name || i.slug, price: i.price || p?.price || '' }; }) };
+  const whatsapp = whatsappLink(full);
   async function move(status: Enquiry['status']) {
     const before = enquiry.status;
     if (await admin.changeEnquiry(enquiry, { status })) admin.notify(`Moved to ${status}`, { undo: () => void admin.changeEnquiry({ ...enquiry, status }, { status: before }) });
@@ -48,14 +53,16 @@ function EnquiryDetail({ admin, enquiry, onBack }: { admin: Admin; enquiry: Enqu
     <header className="ad-detail-head"><div><h1>{enquiry.name || enquiry.phone}</h1><p>{enquiry.name && <>{enquiry.phone}<br /></>}{new Date(enquiry.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</p></div><StatusPill status={enquiry.status} /></header>
     {enquiry.status !== 'Cancelled' && <div className="ad-steps" role="group" aria-label="Enquiry progress">{STEPS.map((step, i) => <button key={step} type="button" className={i <= STEPS.indexOf(enquiry.status) ? 'is-past' : ''} aria-current={step === enquiry.status ? 'step' : undefined} onClick={() => { if (step !== enquiry.status) void move(step); }}><i>{i < STEPS.indexOf(enquiry.status) || enquiry.status === 'Done' ? <Check size={16} /> : i + 1}</i>{step}</button>)}</div>}
     <div className="ad-contact">
-      <Button asChild variant="outline"><a href={`tel:${enquiry.phone.replace(/[^\d+]/g, '')}`}><Phone /> Call</a></Button>
-      {whatsapp && <Button asChild variant="outline"><a href={whatsapp} target="_blank" rel="noreferrer"><MessageCircle /> WhatsApp</a></Button>}
+      <Button asChild variant="outline"><a href={`tel:${enquiry.phone.replace(/[^\d+]/g, '')}`} onClick={() => setQuoting(true)}><Phone /> Call</a></Button>
+      <Button variant="outline" onClick={() => setQuoting(true)}><MessageCircle /> WhatsApp</Button>
     </div>
+    <Button variant="outline" className="ad-quote-open" onClick={() => setQuoting(true)}><Image /> Estimate picture with prices</Button>
+    {quoting && <QuoteDialog admin={admin} enquiry={full} whatsapp={whatsapp} onClose={() => setQuoting(false)} />}
     {enquiry.message && <section className="ad-card"><h2>Customer message</h2><p>{enquiry.message}</p></section>}
     <section className="ad-card"><h2>Items</h2>
-      <ul className="ad-lines">{enquiry.items.map(line => {
+      <ul className="ad-lines">{full.items.map(line => {
         const product = admin.products.find(p => p.slug === line.slug);
-        return <li key={line.slug}>{product && <img src={displayPhoto(primaryImage(product), 640)} alt="" loading="lazy" />}<div><strong>{line.name || product?.name || line.slug}</strong><small>{line.price || product?.price || 'Price not saved'}</small></div><b>× {line.quantity}</b></li>;
+        return <li key={line.slug}>{product && <img src={displayPhoto(primaryImage(product), 640)} alt="" loading="lazy" />}<div><strong>{line.name}</strong><small>{line.price || 'Price not saved'}</small></div><div className="ad-line-end"><b>{quantityLabel(line.quantity, line.price)}</b><small>{line.price ? formatINR(lineTotal(line)) : ''}</small></div></li>;
       })}</ul>
       <p className="ad-total"><span>Total</span><strong>{formatINR(enquiry.total)}</strong></p>
     </section>

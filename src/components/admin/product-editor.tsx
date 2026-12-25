@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useBlocker } from '@tanstack/react-router';
-import { ChevronDown, ChevronLeft, Copy, ExternalLink, Save, Trash2 } from 'lucide-react';
+import { ChevronDown, ChevronLeft, Copy, ExternalLink, FileSpreadsheet, Save, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -18,7 +18,7 @@ import { joinPrice, splitPrice } from '@/lib/price-edit';
 const UNITS = ['piece', 'sheet', 'meter', 'kg', 'roll', 'box', 'packet', 'set', 'litre'];
 const blank: AdminProduct = { slug: '', name: '', category: '', type: '', price: '', density: '', sizes: '', description: '', images: [], tag: '', status: 'Published', updated: '' };
 
-export function ProductEditor({ admin, product, copyOf, onDone, onCopy }: { admin: Admin; product?: AdminProduct | undefined; copyOf?: AdminProduct | undefined; onDone: () => void; onCopy: (slug: string) => void }) {
+export function ProductEditor({ admin, product, copyOf, onDone, onCopy, onImport }: { admin: Admin; product?: AdminProduct | undefined; copyOf?: AdminProduct | undefined; onDone: () => void; onCopy: (slug: string) => void; onImport: () => void }) {
   const [form, setForm] = useState<AdminProduct>(() => product ?? (copyOf ? { ...copyOf, slug: '', images: [] } : blank));
   const start = splitPrice(form.price);
   const [amount, setAmount] = useState(start.amount === null ? '' : String(start.amount));
@@ -60,6 +60,7 @@ export function ProductEditor({ admin, product, copyOf, onDone, onCopy }: { admi
   return <form className="ad-editor" onSubmit={submit}>
     <button type="button" className="ad-back" onClick={onDone}><ChevronLeft size={20} /> Products</button>
     <h1>{product ? 'Edit product' : copyOf ? 'Copy product' : 'Add product'}</h1>
+    {!product && !copyOf && <Button type="button" variant="outline" className="ad-quote-open" onClick={onImport}><FileSpreadsheet /> Add many with Excel</Button>}
     <section className="ad-card"><h2>Photos</h2><PhotoField images={form.images} onChange={v => set('images', v)} fallback={form.category && form.name ? stockGallery(form)[0] : undefined} /></section>
     <section className="ad-card">
       <label>Product name<Input required maxLength={160} value={form.name} onChange={e => set('name', e.target.value)} placeholder="Name with size, as customers ask for it" /></label>

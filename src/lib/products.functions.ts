@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import type { ProductCategory } from "@/lib/catalogue";
+import { categorySlug, type ProductCategory } from "@/lib/catalogue";
 import { photoUrl, restorePhotos } from "@/lib/photo-url";
 
 export type DbProduct = {
@@ -140,4 +140,39 @@ export const updateProducts = createServerFn({ method: "POST" })
       }
     });
     return { ok: true as const };
+  });
+
+// Adds many products from the Excel sheet. All are added or, if one fails, none.
+export const importProducts = createServerFn({ method: "POST" })
+  .validator(z.object({
+    token: z.string().nullable(),
+    products: z.array(z.object({
+      name: z.string().trim().min(1).max(160), category: z.string(), price: z.string().trim().regex(/^₹\d+(\.\d+)?( \/ .+)?$/, "Enter a price above zero.").max(80),
+      sizes: z.string().max(200), density: z.string().max(200), type: z.string().max(120), description: z.string().max(2000), status: z.enum(["Published", "Draft"]),
+    })).min(1).max(500),
+  }))
+  .handler(async ({ data }) => {
+    const { requireAdmin } = await import("@/lib/admin-auth.server");
+    requireAdmin(data.token);
+    const { sql } = await import("@/lib/db.server");
+    const added = await sql.begin(async tx => {
+      const categories = new Set((await tx`select name from categories`).map(row => row["name"] as string));
+      const existing = await tx`select slug, lower(name) as name from products`;
+      const slugs = new Set(existing.map(row => row["slug"] as string)), names = new Set(existing.map(row => row["name"] as string));
+      const rows = data.products.flatMap(product => {
+        if (!categories.has(product.category)) throw new Error(`The category ${product.category} no longer exists. Reload and try again.`);
+        // A second tap, or a retry after a lost reply, must not add the same products twice.
+        if (names.has(product.name.toLowerCase())) return [];
+        names.add(product.name.toLowerCase());
+        const base = categorySlug(product.name);
+        if (!base) throw new Error(`Use some English letters or numbers in the name ${product.name}.`);
+        let slug = base;
+        for (let n = 2; slugs.has(slug); n++) slug = `${base}-${n}`;
+        slugs.add(slug);
+        return [{ slug, ...product }];
+      });
+      if (rows.length) await tx`insert into products ${tx(rows, "slug", "name", "category", "type", "price", "density", "sizes", "description", "status")}`;
+      return rows.length;
+    });
+    return { added };
   });

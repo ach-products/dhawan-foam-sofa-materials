@@ -54,6 +54,8 @@ use the editor.
 - `/admin` is one route whose screens (home, enquiries, products, editor, more) are search parameters, so the phone's back button works. Screens live in `src/components/admin/`, data and undo messages in `use-admin.ts`, styles under `.ad-` in `styles.css`.
 - List edits of price and visibility go through `updateProducts`, which never touches photos. Price text keeps its unit through `src/lib/price-edit.ts`.
 - `submitEnquiry` is public: it takes names and prices from the database, limits floods, and saves before it sends alerts, so a failed alert never loses an enquiry. Statuses are in `src/lib/enquiry.ts`.
+- Photos go through `src/lib/compress-image.ts`, which also converts HEIC from phones; cropping is `crop-dialog.tsx`. Write quantities with `quantityLabel`, never as a bare number.
+- `src/lib/quote-image.ts` draws the estimate picture shared on WhatsApp. `src/lib/import-sheet.ts` makes and reads the Excel sheet; `importProducts` skips names that already exist. Load `exceljs` and `heic-to` only on demand, they are large.
 - Alerts use Web Push (`src/lib/push.server.ts`, `public/admin-sw.js`, table `push_subscriptions`). The service worker must not cache pages. Changing the `VAPID_*` keys silently disconnects every phone.
 - The Android app in `android/` is a Trusted Web Activity that opens the live `/admin`, so site changes need no new APK. `public/.well-known/assetlinks.json` must match the signing key in `android/signing/` (gitignored; losing it means users must reinstall).
 - The admin panel at `/admin` manages real, persistent product data via `src/lib/products.functions.ts` (backed by the `products` table in the production Supabase database) — edits, publishing, and deletes are permanent, not in-memory or demo state.

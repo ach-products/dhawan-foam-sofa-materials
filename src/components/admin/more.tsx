@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, Download, LogOut, PlayCircle, Plus, Store, Trash2 } from 'lucide-react';
+import { ChevronRight, Download, FileSpreadsheet, LogOut, PlayCircle, Plus, Store, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -9,18 +9,18 @@ import { AlertCard } from '@/components/admin/home';
 import { PhotoField } from '@/components/admin/photo-field';
 import type { Admin } from '@/components/admin/use-admin';
 import { getAdminToken } from '@/lib/admin-session';
+import { downloadFile } from '@/lib/download';
 import { PLACEHOLDER_IMAGE } from '@/lib/catalogue';
 import { deleteCategory, saveCategory, type Category } from '@/lib/categories.functions';
 import { displayPhoto } from '@/lib/photo-url';
 import { categoryStockImage } from '@/lib/product-content';
 
-export function MoreView({ admin, onGuide }: { admin: Admin; onGuide: () => void }) {
+export function MoreView({ admin, onGuide, onImport }: { admin: Admin; onGuide: () => void; onImport: () => void }) {
   const [editing, setEditing] = useState<Category | 'new' | null>(null);
   function exportProducts() {
     const rows = [['Name', 'Category', 'Type', 'Price', 'Specification', 'Sizes', 'Status'], ...admin.products.map(p => [p.name, p.category, p.type, p.price, p.density, p.sizes, p.status])];
     // The byte order mark makes Excel read the rupee sign correctly.
-    const url = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(c => `"${c.replaceAll('"', '""')}"`).join(',')).join('\n')], { type: 'text/csv' }));
-    const a = document.createElement('a'); a.href = url; a.download = 'dhawan-products.csv'; a.click(); URL.revokeObjectURL(url);
+    downloadFile(new Blob(['\ufeff' + rows.map(r => r.map(c => `"${c.replaceAll('"', '""')}"`).join(',')).join('\n')], { type: 'text/csv' }), 'dhawan-products.csv');
   }
   return <>
     <h1>More</h1>
@@ -30,6 +30,7 @@ export function MoreView({ admin, onGuide }: { admin: Admin; onGuide: () => void
     <section><div className="ad-section-head"><h2>Shop</h2></div><div className="ad-list">
       <button type="button" className="ad-link" onClick={onGuide}><PlayCircle size={20} /><span>How to use this app</span><ChevronRight size={18} /></button>
       <Link to="/" className="ad-link"><Store size={20} /><span>Open the website</span><ChevronRight size={18} /></Link>
+      <button type="button" className="ad-link" onClick={onImport}><FileSpreadsheet size={20} /><span>Add products with Excel</span><ChevronRight size={18} /></button>
       <button type="button" className="ad-link" onClick={exportProducts}><Download size={20} /><span>Download price list (Excel)</span><ChevronRight size={18} /></button>
       <button type="button" className="ad-link" onClick={() => void admin.logout()}><LogOut size={20} /><span>Log out</span><ChevronRight size={18} /></button>
     </div></section>

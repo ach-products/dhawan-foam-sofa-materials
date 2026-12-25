@@ -523,3 +523,13 @@ body:has(.detail-buy){padding-bottom:0}
 @keyframes sb-hop{40%{transform:translateY(-22px) rotate(8deg)}80%{transform:translateY(2px)}}
 @keyframes login-open{to{transform:scale(34)}}
 @media(prefers-reduced-motion:reduce){.sofa-build *,.login-word,.login-card,.login-form,.ad-main{animation:none!important}.login-stage::after{display:none}}
+.ad-contact>button{flex:1;height:48px;font-size:16px;background:var(--background)}.ad-quote-open{height:48px;font-size:15px;background:var(--background);color:var(--primary);border-color:var(--teal)}
+.ad-line-end{flex:none!important;justify-items:end;text-align:right;max-width:40%}.ad-line-end b{white-space:normal}
+.ad-quote{display:block;width:100%;max-height:52dvh;object-fit:contain;object-position:top;border:1px solid var(--border);border-radius:8px;background:var(--surface)}.ad-quote-loading{display:block;height:300px;border-radius:8px}
+.ad-quote-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.ad-quote-actions>:first-child{grid-column:1/-1}.ad-quote-actions>*{height:48px}
+.ad-photo-crop{min-height:40px;display:flex;align-items:center;justify-content:center;gap:5px;border:1px solid var(--border);border-radius:8px;background:none;font-size:13px;font-weight:600;color:var(--primary)}
+.ad-crop-area{position:relative;height:min(320px,42dvh);border-radius:10px;overflow:hidden;background:oklch(.25 .07 255)}
+.ad-crop-zoom{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:500}.ad-dialog .ad-crop-zoom input{flex:1;min-height:44px;padding:0;border:0;accent-color:var(--primary)}
+.ad-crop-row{display:flex;gap:10px}.ad-crop-row .ad-segment{flex:1}.ad-crop-row>button{height:46px}
+.ad-import-problems{list-style:none;margin:0;padding:10px 12px;max-height:200px;overflow-y:auto;border-radius:8px;background:oklch(.97 .02 60);font-size:14px;line-height:1.5}.ad-import-problems li+li{margin-top:6px}
+.ad-preview.is-import{max-height:320px}.ad-preview.is-import li{grid-template-columns:1fr auto}.ad-preview small{display:block;color:var(--muted-foreground);font-size:12px}

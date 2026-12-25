@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { formatINR, priceInfo } from "@/lib/catalogue";
+import { quantityLabel } from "@/lib/price-edit";
 import { ENQUIRY_STATUSES, readLines, type Enquiry, type EnquiryLine, type EnquiryStatus } from "@/lib/enquiry";
 
 export const submitEnquiry = createServerFn({ method: "POST" })
@@ -31,7 +32,7 @@ export const submitEnquiry = createServerFn({ method: "POST" })
       const first = lines[0]!;
       await sendPush({
         title: `New enquiry, ${formatINR(total)}`,
-        body: `${data.name || data.phone}: ${first.name} × ${first.quantity}${lines.length > 1 ? ` and ${lines.length - 1} more` : ""}`,
+        body: `${data.name || data.phone}: ${first.name}, ${quantityLabel(first.quantity, first.price)}${lines.length > 1 ? ` and ${lines.length - 1} more` : ""}`,
         url: `/admin?view=enquiries&enquiry=${id}`,
         tag: `enquiry-${id}`,
       });

@@ -5,12 +5,13 @@ import { Button } from '@/components/ui/button';
 import { EnquiriesView } from '@/components/admin/enquiries';
 import { GuideView } from '@/components/admin/guide';
 import { HomeView } from '@/components/admin/home';
+import { ImportView } from '@/components/admin/import';
 import { MoreView } from '@/components/admin/more';
 import { ProductEditor } from '@/components/admin/product-editor';
 import { ProductsView, listMemory } from '@/components/admin/products';
 import { useAdmin } from '@/components/admin/use-admin';
 
-const VIEWS = ['home', 'enquiries', 'products', 'more', 'guide'] as const;
+const VIEWS = ['home', 'enquiries', 'products', 'more', 'guide', 'import'] as const;
 type AdminSearch = { view?: (typeof VIEWS)[number]; enquiry?: string; category?: string; show?: string; edit?: string; copy?: string; select?: string };
 const text = (value: unknown) => (typeof value === 'string' && value ? value : undefined);
 
@@ -52,13 +53,14 @@ function AdminPanel() {
     <main className="ad-main" key={`${view}${search.enquiry ?? ''}${search.edit ?? ''}`}>
       {admin.state === 'loading' ? <div className="ad-loading" role="status" aria-label="Loading"><span className="skeleton" />{[1, 2, 3, 4, 5].map(n => <span key={n} className="skeleton" />)}</div>
         : admin.state === 'failed' ? <div className="ad-empty"><RefreshCw /><h2>Could not load your shop</h2><p>Check your internet connection and try again.</p><Button onClick={() => void admin.load()}>Try again</Button></div>
-        : search.edit && (search.edit === 'new' || editing) ? <ProductEditor key={`${search.edit}-${search.copy ?? ''}`} admin={admin} product={editing} copyOf={copyOf} onDone={() => back({ view: 'products' })} onCopy={slug => go({ view: 'products', edit: 'new', copy: slug })} />
+        : search.edit && (search.edit === 'new' || editing) ? <ProductEditor key={`${search.edit}-${search.copy ?? ''}`} admin={admin} product={editing} copyOf={copyOf} onDone={() => back({ view: 'products' })} onImport={() => go({ view: 'import' })} onCopy={slug => go({ view: 'products', edit: 'new', copy: slug })} />
         : view === 'enquiries' ? <EnquiriesView admin={admin} openId={search.enquiry} onOpen={id => go({ view: 'enquiries', enquiry: id })} onBack={() => back({ view: 'enquiries' })} />
         : view === 'products' ? <ProductsView key={search.select ?? ''} startSelecting={!!search.select} admin={admin} category={search.category ?? ''} show={search.show ?? ''}
             onCategory={category => go({ view: 'products', ...(category ? { category } : {}), ...(search.show ? { show: search.show } : {}) }, true)}
             onShow={show => go({ view: 'products', ...(search.category ? { category: search.category } : {}), ...(show ? { show } : {}) }, true)}
             onEdit={slug => go({ ...search, edit: slug })} />
-        : view === 'more' ? <MoreView admin={admin} onGuide={() => go({ view: 'guide' })} />
+        : view === 'more' ? <MoreView admin={admin} onGuide={() => go({ view: 'guide' })} onImport={() => go({ view: 'import' })} />
+        : view === 'import' ? <ImportView admin={admin} onBack={() => back({ view: 'more' })} onDone={() => go({ view: 'products' }, true)} />
         : view === 'guide' ? <GuideView onBack={() => back({})} />
         : <HomeView admin={admin} onAdd={() => go({ view: 'products', edit: 'new' })} onPrices={() => openList({ view: 'products', select: 'yes' })} onGuide={() => go({ view: 'guide' })} onEnquiries={() => go({ view: 'enquiries' })} onEnquiry={id => go({ view: 'enquiries', enquiry: id })} onProducts={show => openList({ view: 'products', ...(show ? { show } : {}) })} />}
     </main>
