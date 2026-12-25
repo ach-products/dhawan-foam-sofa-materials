@@ -18,6 +18,5 @@ export function CollectionTabs({ categories, products, active }: { categories: C
     <Button asChild role="tab" aria-selected={active === 'all'} variant="ghost" className={active === 'all' ? 'category-tab selected' : 'category-tab'}>
       <Link to="/products">All products<span>{products.length}</span></Link>
     </Button>
-    <span className="collection-caption">THE MATERIALS COLLECTION</span>
   </div>;
 }

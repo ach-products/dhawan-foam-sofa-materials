@@ -2,8 +2,11 @@ import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useCatalogue } from '@/components/catalogue-shell';
+import { CatalogueError, CatalogueSkeleton } from '@/components/catalogue-skeleton';
 import { CollectionTabs } from '@/components/collection-tabs';
+import { SofaLayers } from '@/components/sofa-layers';
 import { categorySlug, PLACEHOLDER_IMAGE } from '@/lib/catalogue';
+import { displayPhoto } from '@/lib/photo-url';
 import { categoryStockImage } from '@/lib/product-content';
 
 export const Route = createFileRoute('/')({
@@ -12,14 +15,22 @@ export const Route = createFileRoute('/')({
 });
 
 function Catalogue() {
-  const { products, categories, loading } = useCatalogue();
-  if (loading) return <div className="page-width auth-gate">Loading catalogue…</div>;
+  const { products, categories, loading, failed } = useCatalogue();
+  if (loading) return <CatalogueSkeleton />;
+  if (failed) return <CatalogueError />;
   return <>
-    <CollectionTabs categories={categories} products={products} active="home" />
+    <section className="home-hero page-width">
+      <div className="home-hero-copy">
+        <h1>Everything that goes into a sofa</h1>
+        <p>Foam, fabric, webbing, legs, pins and adhesive in one place, with the rate shown on every item.</p>
+        <div className="home-hero-actions"><Button asChild><Link to="/products">See all {products.length} products <ArrowRight /></Link></Button><Button asChild variant="outline"><a href="tel:+919650452530">Call to order</a></Button></div>
+      </div>
+      <SofaLayers categories={categories} />
+    </section>
     <section className="product-section page-width">
-      <div className="section-heading"><div><span className="eyebrow">SHOP BY CATEGORY</span><h1>What are you looking for?<span>{categories.length} categories</span></h1></div></div>
+      <div className="section-heading"><div><h2>Shop by category</h2></div></div>
       <div className="product-grid">{categories.map(c => { const list = products.filter(p => p.category === c.name); const slug = categorySlug(c.name); return <article className="product-card category-card" key={c.name}>
-        <Link className="product-visual category-visual" to="/category/$slug" params={{ slug }} aria-label={`Browse ${c.name}`}><img src={c.image || categoryStockImage(c.name) || PLACEHOLDER_IMAGE} alt={c.name} loading="lazy" /></Link>
+        <Link className="product-visual category-visual" to="/category/$slug" params={{ slug }} aria-label={`Browse ${c.name}`}><img src={displayPhoto(c.image || categoryStockImage(c.name) || PLACEHOLDER_IMAGE, 640)} alt={c.name} loading="lazy" /></Link>
         <div className="product-info"><span>{list.length} products</span><Link className="category-name" to="/category/$slug" params={{ slug }}><h3>{c.name}</h3></Link><p>{c.description}</p><Link className="details-link" to="/category/$slug" params={{ slug }}>Browse {c.name.toLowerCase()} <ArrowRight size={13} /></Link></div>
       </article>; })}</div>
       <div className="load-more"><Button variant="outline" asChild><Link to="/products">View all {products.length} products <ArrowRight /></Link></Button></div>

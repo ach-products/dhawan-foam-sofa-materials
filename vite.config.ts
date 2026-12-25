@@ -9,6 +9,12 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
+// A separate constant because the wrapper's types omit `vercel`, though Nitro receives it.
+const vercelNitro = {
+  preset: "vercel",
+  vercel: { config: { version: 3, images: { sizes: [640, 1200], formats: ["image/webp"], minimumCacheTTL: 31536000, domains: [], localPatterns: [{ pathname: "^/photo/.*$" }] } } },
+};
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
@@ -17,5 +23,7 @@ export default defineConfig({
   },
   // Only applies on Vercel's own build machines (VERCEL is set there, never inside the
   // Lovable sandbox), so Lovable's Cloudflare publishing is unaffected.
-  ...(process.env["VERCEL"] ? { nitro: { preset: "vercel" } } : {}),
+  ...(process.env["VERCEL"] ? { nitro: vercelNitro } : {}),
+  // Vercel's image resizer only exists there, so other hosts must request the original photo.
+  vite: { define: { __VERCEL_IMAGES__: JSON.stringify(Boolean(process.env["VERCEL"])) } },
 });

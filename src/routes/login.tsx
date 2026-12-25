@@ -46,10 +46,10 @@ function Login() {
     <h1>Login</h1>
     <p className="text-muted-foreground">{sent ? `Enter the code sent to ${phone}.` : 'Enter your mobile number. We will send you a one-time code.'}</p>
     {!sent ? <>
-      <div className="phone-row"><span>+91</span><input inputMode="numeric" maxLength={10} aria-label="Mobile number" placeholder="98765 43210" value={mobile} onChange={e => setMobile(e.target.value.replace(/\D/g, ''))} /></div>
+      <div className="phone-row"><span>+91</span><input inputMode="numeric" autoComplete="tel-national" maxLength={10} aria-label="Mobile number" placeholder="98765 43210" value={mobile} onChange={e => setMobile(e.target.value.replace(/\D/g, ''))} /></div>
       <Button disabled={busy} onClick={handleSendOtp}>{busy ? 'Sending…' : 'Send OTP'}</Button>
     </> : <>
-      <input inputMode="numeric" maxLength={8} aria-label="OTP code" placeholder="OTP code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} />
+      <input inputMode="numeric" autoComplete="one-time-code" maxLength={8} aria-label="OTP code" placeholder="OTP code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} />
       <Button disabled={busy || code.length < 4} onClick={verify}>{busy ? 'Verifying…' : 'Verify & login'}</Button>
       <Button variant="link" onClick={() => { setSent(false); setCode(''); }}>Change number</Button>
     </>}

@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import { useCatalogue } from '@/components/catalogue-shell';
+import { CatalogueError, CatalogueSkeleton } from '@/components/catalogue-skeleton';
 import { CollectionTabs } from '@/components/collection-tabs';
 import { ProductBrowser } from '@/components/product-browser';
 
@@ -10,8 +11,9 @@ export const Route = createFileRoute('/products/')({
 });
 
 function AllProducts() {
-  const { products, categories, loading, items, add } = useCatalogue();
-  if (loading) return <div className="page-width auth-gate">Loading catalogue…</div>;
+  const { products, categories, loading, items, add, failed } = useCatalogue();
+  if (loading) return <CatalogueSkeleton />;
+  if (failed) return <CatalogueError />;
   return <>
     <CollectionTabs categories={categories} products={products} active="all" />
     <Link className="back-link page-width" to="/"><ArrowLeft size={15} /> Back to categories</Link>

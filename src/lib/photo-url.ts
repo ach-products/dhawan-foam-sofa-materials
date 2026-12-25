@@ -7,6 +7,14 @@ export function photoUrl(kind: PhotoKind, id: string, index: number, updatedAt: 
   return `/photo/${kind}/${encodeURIComponent(id)}/${index}?v=${new Date(updatedAt).getTime()}`;
 }
 
+declare const __VERCEL_IMAGES__: boolean | undefined;
+
+// Phone-sized copy for display. Never store or save this URL: saves expect the plain photo URL.
+export function displayPhoto(src: string, width: 640 | 1200): string {
+  const resizable = typeof __VERCEL_IMAGES__ !== 'undefined' && __VERCEL_IMAGES__ && src.startsWith('/photo/');
+  return resizable ? `/_vercel/image?url=${encodeURIComponent(src)}&w=${width}&q=80` : src;
+}
+
 export function restorePhotos(incoming: string[], stored: string[], updatedAt: Date | string | undefined): string[] {
   return incoming.map(image => {
     if (!image.startsWith('/photo/')) return image;
