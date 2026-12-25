@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readLines, timeAgo, whatsappLink } from '@/lib/enquiry';
+import { readLines, timeAgo, whatsappLink, whatsappNumber, appSendLink } from '@/lib/enquiry';
 import { changePrice, joinPrice, splitPrice } from '@/lib/price-edit';
 
 describe('price edits', () => {
@@ -25,6 +25,10 @@ describe('enquiries', () => {
   it('builds a WhatsApp link only for a real Indian mobile', () => {
     expect(whatsappLink({ phone: '+919650452530', name: 'Asha', items: [], total: 0 })).toContain('https://wa.me/919650452530?text=Hello%20Asha');
     expect(whatsappLink({ phone: 'Not logged in', name: '', items: [], total: 0 })).toBeNull();
+  });
+  it('hands the app the number, the picture and a fallback', () => {
+    expect(['+91 96504 52530', '9650452530', '12345'].map(whatsappNumber)).toEqual(['919650452530', '919650452530', null]);
+    expect(appSendLink('919650452530', 'ab-_9', 'https://wa.me/1?text=a;b')).toBe('intent://send#Intent;scheme=dhawanadmin;package=com.dhawanfoams.admin;S.phone=919650452530;S.image=ab-_9;S.browser_fallback_url=https%3A%2F%2Fwa.me%2F1%3Ftext%3Da%3Bb;end');
   });
   it('shows recent times simply', () => {
     const now = Date.parse('2026-12-26T10:00:00Z');

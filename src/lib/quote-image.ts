@@ -72,3 +72,19 @@ export async function drawQuote(enquiry: Enquiry, products: Product[]): Promise<
   if (!blob) throw new Error('The picture could not be made on this phone.');
   return new File([blob], `dhawan-estimate-${(enquiry.name || enquiry.phone).replace(/[^\w]+/g, '-').toLowerCase()}.jpg`, { type: 'image/jpeg' });
 }
+
+// Android passes at most about 1 MB between apps, so the picture must stay well under that.
+export async function quoteForApp(file: File, most = 220_000): Promise<string> {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = await loadImage(url);
+    for (const [scale, quality] of [[1, 0.85], [1, 0.7], [0.85, 0.7], [0.7, 0.65], [0.55, 0.6]] as const) {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(image.naturalWidth * scale); canvas.height = Math.round(image.naturalHeight * scale);
+      canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const data = canvas.toDataURL('image/jpeg', quality).split(',')[1]!;
+      if (data.length <= most) return data.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    throw new Error('This estimate is too long to send directly.');
+  } finally { URL.revokeObjectURL(url); }
+}

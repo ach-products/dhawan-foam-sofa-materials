@@ -25,10 +25,22 @@ export function readLines(raw: unknown): EnquiryLine[] {
 
 export const lineTotal = (line: EnquiryLine) => (splitPrice(line.price).amount ?? 0) * line.quantity;
 
-export function whatsappLink(enquiry: Pick<Enquiry, 'phone' | 'name' | 'items' | 'total'>): string | null {
-  const digits = enquiry.phone.replace(/\D/g, '');
+// Digits with the country code, or null when it is not an Indian mobile number.
+export function whatsappNumber(phone: string): string | null {
+  const digits = phone.replace(/\D/g, '');
   const number = digits.length === 10 ? `91${digits}` : digits;
-  if (!/^91[6-9]\d{9}$/.test(number)) return null;
+  return /^91[6-9]\d{9}$/.test(number) ? number : null;
+}
+
+// Hands the picture and the number to the Android app, which opens that chat in WhatsApp. If the
+// app is missing or old, Chrome opens the fallback instead. `image` is URL-safe base64.
+export function appSendLink(number: string, image: string, fallback: string): string {
+  return `intent://send#Intent;scheme=dhawanadmin;package=com.dhawanfoams.admin;S.phone=${number};S.image=${image};S.browser_fallback_url=${encodeURIComponent(fallback)};end`;
+}
+
+export function whatsappLink(enquiry: Pick<Enquiry, 'phone' | 'name' | 'items' | 'total'>): string | null {
+  const number = whatsappNumber(enquiry.phone);
+  if (!number) return null;
   const lines = enquiry.items.map(i => `- ${i.name || i.slug}: ${quantityLabel(i.quantity, i.price)}${i.price ? ` at ${i.price} = ${formatINR(lineTotal(i))}` : ''}`).join('\n');
   return `https://wa.me/${number}?text=${encodeURIComponent(`Hello${enquiry.name ? ` ${enquiry.name}` : ''}, this is Dhawan Foam & Sofa Materials about your enquiry:\n${lines}\nTotal: ${formatINR(enquiry.total)}`)}`;
 }
