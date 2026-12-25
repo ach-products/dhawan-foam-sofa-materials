@@ -1,3 +1,4 @@
+import { stockGallery } from '@/lib/product-content';
 import pu from '@/assets/pu-foam.asset.json';
 import hr from '@/assets/hr-foam.asset.json';
 import memory from '@/assets/memory-foam.asset.json';
@@ -39,7 +40,7 @@ export const products: Product[] = [
  {slug:'water-based-foam-glue',name:'Water-Based Foam Glue',category:'Adhesives',type:'Water-based adhesive',images:[bucket.url],price:'₹180 / litre',density:'Water-based · low odour',sizes:'1 L · 5 L · 20 L cans',description:'A low-odour, solvent-free glue for foam lamination and light upholstery work where ventilation is limited. Needs longer open time and pressing.'},
 ];
 export const PLACEHOLDER_IMAGE = '/placeholder-product.svg';
-export function primaryImage(p: { images: string[] }) { return p.images[0] ?? PLACEHOLDER_IMAGE; }
+export function primaryImage(p: Product) { return p.images[0] ?? stockGallery(p)[0] ?? PLACEHOLDER_IMAGE; }
 export function categorySlug(name: string) { return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 // Treats ×, x/X and * as the same separator, so "72×35×20mm" matches a search for "72*35*20mm"
 // or "72x35x20mm" just as well.

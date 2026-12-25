@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { ProductCategory } from "@/lib/catalogue";
+import { photoUrl, restorePhotos } from "@/lib/photo-url";
 
 export type DbProduct = {
   slug: string;
@@ -41,7 +42,7 @@ function toDbProduct(row: ProductRow): DbProduct {
     name: row.name,
     category: row.category as ProductCategory,
     type: row.type,
-    images: Array.isArray(row.images) ? (row.images as string[]) : [],
+    images: (row.images as (string | null)[]).map((image, i) => image ?? photoUrl("products", row.slug, i, row.updated_at)),
     price: row.price,
     density: row.density,
     sizes: row.sizes,
@@ -52,20 +53,27 @@ function toDbProduct(row: ProductRow): DbProduct {
   };
 }
 
+// Inline photos are far too heavy for a listing, so they come back as null and become URLs.
+function listColumns(sql: typeof import("@/lib/db.server").sql) {
+  return sql`slug, name, category, type, price, density, sizes, description, tag, status, updated_at,
+    (select coalesce(jsonb_agg(case when left(v, 5) = 'data:' then null else v end order by i), '[]'::jsonb)
+      from jsonb_array_elements_text(images) with ordinality as photo(v, i)) as images`;
+}
+
 export const listAllProducts = createServerFn({ method: "GET" })
   .validator((data: { token: string | null }) => data)
   .handler(async ({ data }) => {
     const { requireAdmin } = await import("@/lib/admin-auth.server");
     requireAdmin(data.token);
     const { sql } = await import("@/lib/db.server");
-    const rows = (await sql`select * from products order by updated_at desc`) as unknown as ProductRow[];
+    const rows = (await sql`select ${listColumns(sql)} from products order by updated_at desc`) as unknown as ProductRow[];
     return rows.map(toDbProduct);
   });
 
 // Public: only published products, for the live catalogue and product detail pages.
 export const listPublicProducts = createServerFn({ method: "GET" }).handler(async () => {
   const { sql } = await import("@/lib/db.server");
-  const rows = (await sql`select * from products where status = 'Published' order by name asc`) as unknown as ProductRow[];
+  const rows = (await sql`select ${listColumns(sql)} from products where status = 'Published' order by name asc`) as unknown as ProductRow[];
   return rows.map(toDbProduct);
 });
 
@@ -84,18 +92,21 @@ export const saveProduct = createServerFn({ method: "POST" })
     const clash = await sql`select 1 from products where slug = ${product.slug} and slug != ${originalSlug ?? ""}`;
     if (clash.length > 0) throw new Error("This product URL is already in use.");
 
+    const current = originalSlug ? (await sql`select images, updated_at from products where slug = ${originalSlug}`)[0] : undefined;
+    const images = restorePhotos(product.images, (current?.["images"] as string[] | undefined) ?? [], current?.["updated_at"] as Date | undefined);
+
     if (originalSlug) {
       await sql`
         update products set
           slug = ${product.slug}, name = ${product.name}, category = ${product.category}, type = ${product.type},
-          images = ${sql.json(product.images)}, price = ${product.price}, density = ${product.density}, sizes = ${product.sizes},
+          images = ${sql.json(images)}, price = ${product.price}, density = ${product.density}, sizes = ${product.sizes},
           description = ${product.description}, tag = ${product.tag ?? null}, status = ${product.status}, updated_at = now()
         where slug = ${originalSlug}
       `;
     } else {
       await sql`
         insert into products (slug, name, category, type, images, price, density, sizes, description, tag, status)
-        values (${product.slug}, ${product.name}, ${product.category}, ${product.type}, ${sql.json(product.images)}, ${product.price}, ${product.density}, ${product.sizes}, ${product.description}, ${product.tag ?? null}, ${product.status})
+        values (${product.slug}, ${product.name}, ${product.category}, ${product.type}, ${sql.json(images)}, ${product.price}, ${product.density}, ${product.sizes}, ${product.description}, ${product.tag ?? null}, ${product.status})
       `;
     }
     return { ok: true as const };

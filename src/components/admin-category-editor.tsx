@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { PLACEHOLDER_IMAGE } from '@/lib/catalogue';
+import { compressImage } from '@/lib/compress-image';
 import type { Category } from '@/lib/categories.functions';
 
 export function AdminCategoryEditor({ category, onSave, onClose }: { category?: Category | undefined; onSave: (c: Category) => Promise<string | undefined>; onClose: () => void }) {
@@ -12,11 +13,10 @@ export function AdminCategoryEditor({ category, onSave, onClose }: { category?: 
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   function field<K extends keyof Category>(key: K, value: Category[K]) { setForm(c => ({ ...c, [key]: value })); }
-  function choosePhoto(file: File) {
+  async function choosePhoto(file: File) {
     if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) { setError('Choose an image smaller than 10 MB.'); return; }
-    const reader = new FileReader();
-    reader.onload = () => { if (typeof reader.result === 'string') field('image', reader.result); };
-    reader.readAsDataURL(file);
+    try { field('image', await compressImage(file)); }
+    catch { setError('This photo could not be read. Try a JPG or PNG.'); }
   }
   async function submit(e: FormEvent) { e.preventDefault(); setBusy(true); const result = await onSave(form); setBusy(false); if (result) setError(result); }
   return <Dialog open onOpenChange={open => { if (!open) onClose(); }}><DialogContent className="admin-editor"><DialogTitle>{category ? 'Edit category' : 'Add category'}</DialogTitle><DialogDescription>Changes save to the catalogue's categories.</DialogDescription>

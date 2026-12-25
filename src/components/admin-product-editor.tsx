@@ -6,6 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { PLACEHOLDER_IMAGE } from '@/lib/catalogue';
+import { compressImage } from '@/lib/compress-image';
 import type { AdminProduct } from '@/lib/admin-catalogue';
 import type { Category } from '@/lib/categories.functions';
 
@@ -18,11 +19,10 @@ export function AdminProductEditor({ product, categories, onSave, onClose }: { p
   // it in as soon as categories are available, unless the user already chose one.
   useEffect(() => { if (!product && !form.category && categories.length > 0) setForm(f => ({ ...f, category: categories[0]!.name })); }, [categories, product, form.category]);
   function field<K extends keyof AdminProduct>(key: K, value: AdminProduct[K]) { setForm(p => ({ ...p, [key]: value })); }
-  function addPhoto(file: File) {
+  async function addPhoto(file: File) {
     if (!file.type.startsWith('image/') || file.size > 10 * 1024 * 1024) { setError('Choose an image smaller than 10 MB.'); return; }
-    const reader = new FileReader();
-    reader.onload = () => { if (typeof reader.result === 'string') setForm(p => ({ ...p, images: [...p.images, reader.result as string] })); };
-    reader.readAsDataURL(file);
+    try { const image = await compressImage(file); setForm(p => ({ ...p, images: [...p.images, image] })); }
+    catch { setError('This photo could not be read. Try a JPG or PNG.'); }
   }
   function removePhoto(index: number) { setForm(p => ({ ...p, images: p.images.filter((_, i) => i !== index) })); }
   async function submit(e: FormEvent) {
