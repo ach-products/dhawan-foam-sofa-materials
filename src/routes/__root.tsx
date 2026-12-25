@@ -1,7 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
-  Link,
   createRootRouteWithContext,
   useRouter,
   useLocation,
@@ -12,33 +11,12 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { MissingPage } from "@/components/missing-page";
 import { CatalogueShell } from "@/components/catalogue-shell";
 import { getDemoPhone } from "@/lib/mock-auth";
 import { getAdminToken } from "@/lib/admin-session";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-
-function NotFoundComponent() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="mt-6">
-          <Link
-            to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
-          >
-            Go home
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   console.error(error);
@@ -107,7 +85,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   }),
   shellComponent: RootShell,
   component: RootComponent,
-  notFoundComponent: NotFoundComponent,
+  notFoundComponent: () => <MissingPage />,
   errorComponent: ErrorComponent,
 });
 
@@ -163,7 +141,21 @@ function RequireAdmin({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const pathname = useLocation({ select: location => location.pathname });
+  // The router matches addresses in any letter case, so compare them the same way.
+  const pathname = useLocation({ select: location => location.pathname.toLowerCase().replace(/(.)\/+$/, "$1") });
+  useEffect(() => {
+    // After an update, a page left open asks for files that are gone. Load the new version, but
+    // not over and over if the file is truly missing.
+    function refresh(event: Event) {
+      const last = Number(sessionStorage.getItem("refreshed-at")) || 0;
+      if (!navigator.onLine || Date.now() - last < 60000) return;
+      event.preventDefault();
+      sessionStorage.setItem("refreshed-at", String(Date.now()));
+      window.location.reload();
+    }
+    window.addEventListener("vite:preloadError", refresh);
+    return () => window.removeEventListener("vite:preloadError", refresh);
+  }, []);
   const isAdmin = pathname === "/admin";
   const isAdminLogin = pathname === "/admin-login";
   const isLogin = pathname === "/login";

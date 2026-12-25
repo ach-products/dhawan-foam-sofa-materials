@@ -1,7 +1,7 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
+import { createFileRoute } from '@tanstack/react-router';
 import { useCatalogue } from '@/components/catalogue-shell';
 import { CatalogueError, CatalogueSkeleton } from '@/components/catalogue-skeleton';
+import { MissingPage } from '@/components/missing-page';
 import { CollectionTabs } from '@/components/collection-tabs';
 import { ProductBrowser } from '@/components/product-browser';
 import { categorySlug } from '@/lib/catalogue';
@@ -16,8 +16,8 @@ function CategoryPage() {
   const { products, categories, loading, items, add, failed } = useCatalogue();
   if (loading) return <CatalogueSkeleton />;
   if (failed) return <CatalogueError />;
-  const category = categories.find(c => categorySlug(c.name) === slug);
-  if (!category) return <div className="page-width detail-page"><Link className="back-link" to="/"><ArrowLeft size={15} /> Back to categories</Link><div className="auth-gate">Category not found.</div></div>;
+  const category = categories.find(c => categorySlug(c.name) === categorySlug(slug));
+  if (!category) return <MissingPage title="This category is not in the shop" text="It may have been renamed or removed." />;
   const scoped = products.filter(p => p.category === category.name);
   return <>
     <CollectionTabs categories={categories} products={products} active={category.name} />

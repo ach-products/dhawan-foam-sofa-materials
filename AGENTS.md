@@ -42,6 +42,9 @@ use the editor.
 
 - Listings show one card per range: `src/lib/product-family.ts` groups products that differ only by size, reading their names. A search shows individual products instead, so exact sizes stay findable. Range pictures are `public/product-images/family/<key>.webp`, listed in `src/lib/family-images.json`.
 
+## Addresses
+- `src/routes/$.tsx` catches unknown addresses: `src/lib/old-links.ts` redirects the ones people guess, and the rest show `MissingPage`. Add an entry there when a page moves.
+
 ## Login and guide
 - Both login pages share `src/components/login-stage.tsx`: a sofa built layer by layer, styled under `.sb-` and `.login-`. The form must stay usable while it plays.
 - `getDemoPhone()` returns the full `+91` number. Never add the country code again.
