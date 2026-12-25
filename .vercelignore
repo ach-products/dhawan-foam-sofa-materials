@@ -1,0 +1,12 @@
+# Never leaves this computer: customer data, keys and app files the website does not need.
+backups
+android
+docs
+*.apk
+.env.local
+node_modules
+.git
+.vercel
+.tanstack
+.output
+dist

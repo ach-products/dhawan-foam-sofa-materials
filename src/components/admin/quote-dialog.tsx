@@ -13,6 +13,8 @@ export function QuoteDialog({ admin, enquiry, whatsapp, onClose }: { admin: Admi
   // Drawn once per opening. Later polling must not swap the file while it is being shared.
   const [sent, setSent] = useState(false);
   useEffect(() => {
+    // An earlier message would cover the send button.
+    admin.setToast(null);
     let url = '', open = true;
     async function draw() {
       const file = await drawQuote(enquiry, admin.products);

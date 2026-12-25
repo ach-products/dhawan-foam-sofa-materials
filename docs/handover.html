@@ -1,0 +1,36 @@
+<!doctype html><html lang="hi-Latn"><meta charset="utf-8"><title>Dhawan Foam & Sofa Materials: Handover</title>
+<style>@page{size:A4;margin:16mm}*{box-sizing:border-box}body{margin:0;font:11pt/1.5 "Segoe UI",sans-serif;color:#12263d}header{background:#004082;color:#fff;padding:20px 24px;border-bottom:6px solid #44C1BD;-webkit-print-color-adjust:exact}h1{margin:0;font-size:22pt}header p{margin:4px 0 0;color:#cfe6ee}h2{margin:22px 0 6px;font-size:14pt;color:#004082;break-after:avoid}p,ul,ol{margin:6px 0}li{margin:3px 0}table{width:100%;border-collapse:collapse;margin:8px 0}td,th{padding:7px 8px;border-bottom:1px solid #d9e2ea;text-align:left;vertical-align:top}th{color:#56677a;font-size:10pt}tr{break-inside:avoid}.box{border:1px solid #44C1BD;background:#eefaf9;padding:10px 14px;border-radius:6px;break-inside:avoid;-webkit-print-color-adjust:exact}</style>
+<header><h1>Handover guide</h1><p>Dhawan Foam &amp; Sofa Materials, 25 December 2026</p></header>
+<h2>Aapke paas kya hai</h2>
+<table><tr><th>Cheez</th><th>Kahan</th></tr>
+<tr><td>Website (customers)</td><td>https://dhawanfoams.vercel.app</td></tr>
+<tr><td>Admin panel</td><td>https://dhawanfoams.vercel.app/admin</td></tr>
+<tr><td>Android app</td><td>Dhawan-Admin.apk, version 1.1</td></tr>
+<tr><td>Guide video</td><td>App mein More &gt; How to use this app</td></tr>
+<tr><td>Code</td><td>GitHub: ach-products/dhawan-foam-sofa-materials</td></tr>
+<tr><td>Data (products, enquiries)</td><td>Supabase database</td></tr></table>
+<p>Suraksha ke liye password is file mein nahi likhe hain.</p>
+<h2>Roz ka kaam</h2>
+<table><tr><th>Kaam</th><th>Kaise</th></tr>
+<tr><td>Nayi enquiry</td><td>Enquiries kholo, Call ya WhatsApp karo, phir status badlo: Called, Confirmed, Done.</td></tr>
+<tr><td>Estimate bhejna</td><td>Enquiry mein WhatsApp dabao. Send to +91… se us number ki chat picture ke saath khulti hai, phir WhatsApp mein send dabao.</td></tr>
+<tr><td>Ek daam badalna</td><td>Products mein daam par tap karo, naya likho, tick dabao.</td></tr>
+<tr><td>Kai daam badalna</td><td>Products &gt; Select &gt; Change prices.</td></tr>
+<tr><td>Naya product</td><td>Add dabao. Photo, naam, category aur daam bharo.</td></tr>
+<tr><td>Kai products ek saath</td><td>More &gt; Add products with Excel. Pehle sample sheet download karo.</td></tr>
+<tr><td>Product chhupana</td><td>Products mein switch band karo. Delete karne ki zaroorat nahi.</td></tr>
+<tr><td>Category</td><td>More &gt; Categories.</td></tr></table>
+<h2>App shuru karna</h2>
+<ol><li>Phone mein Chrome hona chahiye. APK kholo aur install karo.</li><li>Admin username aur password se login karo. Login 5 din chalta hai.</li><li>Home par Turn on alerts dabao, phir More mein Send a test dabao.</li></ol>
+<h2>Sambhal kar rakhna</h2>
+<div class="box"><ul><li><b>android/signing folder:</b> iski copy pen drive ya apni private drive mein rakho. Yeh kho gaya to app ka update purane app ke upar install nahi hoga.</li><li><b>backups folder:</b> isme database ki copy hai, customers ke number ke saath. Kisi ko mat bhejo.</li><li><b>.env.local file:</b> isme secret keys hain. Kisi ko mat bhejo.</li><li><b>Accounts:</b> Vercel, Supabase, GitHub aur BlackSMS ke login aapke paas hone chahiye.</li></ul></div>
+<h2>Dikkat aaye to</h2>
+<table><tr><th>Kya dikhe</th><th>Kya karo</th></tr>
+<tr><td>Website par products nahi aa rahe</td><td>supabase.com/dashboard kholo. Project paused ho to Restore dabao. Free plan mein kaafi din istemal na ho to project ruk sakta hai.</td></tr>
+<tr><td>Customer ko code nahi aata</td><td>BlackSMS account ka balance dekho.</td></tr>
+<tr><td>Alert nahi aata</td><td>More mein alerts dobara chalu karo aur Send a test dabao. Phone settings mein notifications Allow honi chahiye.</td></tr>
+<tr><td>WhatsApp mein sirf text khulta hai</td><td>App ka version 1.1 install karo.</td></tr>
+<tr><td>Admin se baar-baar logout</td><td>5 din baad dobara login karna normal hai.</td></tr></table>
+<h2>Developer ke liye</h2>
+<p>AGENTS.md mein poori jaankari hai. Naya version live karne ke liye project folder mein: <code>npx vercel deploy --prod</code>. App ka naya APK tabhi chahiye jab <code>android/</code> badle.</p>
+</html>

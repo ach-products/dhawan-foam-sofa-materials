@@ -171,7 +171,7 @@
 @theme inline { --color-surface: var(--surface); --color-bulk-surface: var(--bulk-surface); --font-sans: var(--font-body); --font-display: var(--font-heading); }
 body {font-family:var(--font-body);font-size:14px;letter-spacing:0;margin:0;-webkit-font-smoothing:antialiased;}
 h1,h2,h3,.brand {font-family:var(--font-heading);letter-spacing:0;}
-a {text-decoration:none;color:inherit;}button,input,select {font:inherit;}button {border-radius:3px;}button, a,select { -webkit-tap-highlight-color: transparent;}input:focus,select:focus {outline:1px solid var(--ring);outline-offset:3px;}
+a {text-decoration:none;color:inherit;}a.bg-primary {color:var(--primary-foreground);}button,input,select {font:inherit;}button {border-radius:3px;}button, a,select { -webkit-tap-highlight-color: transparent;}input:focus,select:focus {outline:1px solid var(--ring);outline-offset:3px;}
 .page-width {width:calc(100% - 112px);max-width:1320px;margin-left:auto;margin-right:auto;}
 .announcement {height:34px;display:flex;align-items:center;justify-content:center;gap:34px;background:var(--primary);color:var(--primary-foreground);font-size:12px;}
 .announcement span {display:flex;align-items:center;gap:7px;opacity:.8;}
@@ -534,3 +534,4 @@ body:has(.detail-buy){padding-bottom:0}
 .ad-import-problems{list-style:none;margin:0;padding:10px 12px;max-height:200px;overflow-y:auto;border-radius:8px;background:oklch(.97 .02 60);font-size:14px;line-height:1.5}.ad-import-problems li+li{margin-top:6px}
 .ad-preview.is-import{max-height:320px}.ad-preview.is-import li{grid-template-columns:1fr auto}.ad-preview small{display:block;color:var(--muted-foreground);font-size:12px}
 .missing-page{display:grid;justify-items:center;align-content:center;gap:14px;min-height:60vh;padding:48px 20px;text-align:center}.missing-page>svg{color:var(--teal-ink)}.missing-page h1{margin:0;font-size:26px;font-weight:700;line-height:1.25}.missing-page p{margin:0;max-width:420px;color:var(--muted-foreground);line-height:1.5}.missing-page>div{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:6px 0}.missing-page>div>*{height:48px;padding:0 20px;font-size:15px}.missing-page p a{display:inline-block;padding:10px 0;color:var(--primary);font-weight:600}
+.ad-dialog h2{padding-right:32px;line-height:1.3}

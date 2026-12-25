@@ -3,9 +3,11 @@ import { ChevronLeft } from 'lucide-react';
 const STEPS = [
   ['Enquiry dekho', 'Enquiries kholo, customer par tap karo. Call ya WhatsApp wahin se karo.'],
   ['Status badlo', 'Baat ho gayi to Mark as called, order pakka to Confirm order.'],
+  ['Estimate bhejo', 'Enquiry mein WhatsApp dabao, phir Send to. Us customer ki chat picture ke saath khulegi.'],
   ['Daam badlo', 'Products mein daam par tap karo, naya likho aur tick dabao.'],
   ['Kai daam ek saath', 'Select dabao, products chuno, phir Change prices.'],
-  ['Naya product', 'Add dabao. Photo, naam, category aur daam bharo.'],
+  ['Naya product', 'Add dabao. Photo, naam, category aur daam bharo. Photo ko Crop bhi kar sakte ho.'],
+  ['Excel se kai products', 'More mein Add products with Excel kholo. Sample sheet bharo aur wahi file chuno.'],
   ['Product chhupao', 'Daam ke paas wala switch band karo. Product delete nahi hota.'],
 ] as const;
 
