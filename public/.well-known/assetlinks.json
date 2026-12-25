@@ -1,0 +1,6 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": { "namespace": "android_app", "package_name": "com.dhawanfoams.admin", "sha256_cert_fingerprints": ["A9:C4:B2:DE:04:2E:2A:60:07:82:FB:C5:09:36:BC:C9:B7:57:1A:0A:B7:D1:4D:97:B9:97:8A:20:9D:C8:35:36"] }
+  }
+]

@@ -7,7 +7,7 @@ import { adminLogin } from '@/lib/admin-auth.functions';
 import { setAdminToken } from '@/lib/admin-session';
 
 export const Route = createFileRoute('/admin-login')({
-  head: () => ({ meta: [{ title: 'Admin login | Dhawan Foam & Sofa Materials' }, { name: 'robots', content: 'noindex' }] }),
+  head: () => ({ meta: [{ title: 'Admin login | Dhawan Foam & Sofa Materials' }, { name: 'robots', content: 'noindex' }], links: [{ rel: 'manifest', href: '/admin.webmanifest' }] }),
   component: AdminLogin,
 });
 
@@ -21,11 +21,15 @@ function AdminLogin() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true); setError('');
-    const result = await adminLogin({ data: { username, password } });
+    let result: Awaited<ReturnType<typeof adminLogin>>;
+    try { result = await adminLogin({ data: { username, password } }); }
+    catch { setBusy(false); return setError('Could not reach the server. Check your internet and try again.'); }
     setBusy(false);
     if (!result.ok) return setError(result.error);
     setAdminToken(result.token, result.exp);
-    navigate({ to: '/admin' });
+    const saved = sessionStorage.getItem('admin-return');
+    sessionStorage.removeItem('admin-return');
+    void navigate({ to: '/admin', search: saved ? Object.fromEntries(new URLSearchParams(saved)) : {} });
   }
 
   return <div className="page-width login-page admin-login-page">
@@ -33,8 +37,8 @@ function AdminLogin() {
     <h1><ShieldCheck size={22} /> Admin login</h1>
     <p className="text-muted-foreground">Sign in with your admin username and password.</p>
     <form onSubmit={submit} className="admin-login-form">
-      <label>Username<Input required autoFocus value={username} onChange={e => setUsername(e.target.value)} /></label>
-      <label>Password<Input required type="password" value={password} onChange={e => setPassword(e.target.value)} /></label>
+      <label>Username<Input required autoFocus autoComplete="username" autoCapitalize="none" value={username} onChange={e => setUsername(e.target.value)} /></label>
+      <label>Password<Input required type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
       <Button type="submit" disabled={busy || !username || !password}>{busy ? 'Signing in…' : 'Sign in'}</Button>
     </form>
     {error && <p className="login-error">{error}</p>}

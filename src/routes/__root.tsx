@@ -102,6 +102,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "apple-touch-icon", href: "/app/icon-192.png" },
     ],
   }),
   shellComponent: RootShell,
@@ -146,7 +147,11 @@ function RequireAdmin({ children }: { children: ReactNode }) {
   useEffect(() => {
     function check() {
       if (getAdminToken()) setReady(true);
-      else navigate({ to: "/admin-login" });
+      else {
+        // Lets a tapped alert open its enquiry after signing in.
+        if (location.pathname === "/admin" && location.search) sessionStorage.setItem("admin-return", location.search);
+        navigate({ to: "/admin-login" });
+      }
     }
     check();
     window.addEventListener("admin-auth", check);

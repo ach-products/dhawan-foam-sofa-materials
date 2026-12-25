@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
 import type { ProductCategory } from "@/lib/catalogue";
 import { photoUrl, restorePhotos } from "@/lib/photo-url";
 
@@ -119,5 +120,24 @@ export const deleteProducts = createServerFn({ method: "POST" })
     requireAdmin(data.token);
     const { sql } = await import("@/lib/db.server");
     await sql`delete from products where slug = any(${data.slugs})`;
+    return { ok: true as const };
+  });
+
+// Price and visibility edits from the list, without sending the whole product and its photos.
+export const updateProducts = createServerFn({ method: "POST" })
+  .validator(z.object({
+    token: z.string().nullable(),
+    changes: z.array(z.object({ slug: z.string(), price: z.string().trim().regex(/^₹\d+(\.\d+)?( \/ .+)?$/, "Enter a price above zero.").max(80).optional(), status: z.enum(["Published", "Draft"]).optional() })).min(1).max(500),
+  }))
+  .handler(async ({ data }) => {
+    const { requireAdmin } = await import("@/lib/admin-auth.server");
+    requireAdmin(data.token);
+    const { sql } = await import("@/lib/db.server");
+    await sql.begin(async tx => {
+      for (const { slug, price, status } of data.changes) {
+        const rows = await tx`update products set price = coalesce(${price ?? null}, price), status = coalesce(${status ?? null}, status), updated_at = now() where slug = ${slug} returning slug`;
+        if (rows.length === 0) throw new Error("A product in this list was deleted. Reload and try again.");
+      }
+    });
     return { ok: true as const };
   });
