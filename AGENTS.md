@@ -42,6 +42,11 @@ use the editor.
 
 - Listings show one card per range: `src/lib/product-family.ts` groups products that differ only by size, reading their names. A search shows individual products instead, so exact sizes stay findable. Range pictures are `public/product-images/family/<key>.webp`, listed in `src/lib/family-images.json`.
 
+## Login and guide
+- Both login pages share `src/components/login-stage.tsx`: a sofa built layer by layer, styled under `.sb-` and `.login-`. The form must stay usable while it plays.
+- `getDemoPhone()` returns the full `+91` number. Never add the country code again.
+- The guide video in `public/guide/` shows sample data only. Re-record it when the admin screens change.
+
 ## Colour theme
 - Navy `#004082` (`--primary`) carries actions and text; teal `#44C1BD` (`--teal`) marks what is new or selected, always with navy text on it. Use the tokens in `src/styles.css`, not new colours.
 

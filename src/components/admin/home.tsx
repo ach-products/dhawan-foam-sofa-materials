@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react';
-import { Bell, BellOff, ChevronRight, EyeOff, ImageOff, Package } from 'lucide-react';
+import { Bell, BellOff, ChevronRight, EyeOff, ImageOff, IndianRupee, Package, PlayCircle, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { EnquiryRow } from '@/components/admin/enquiries';
 import { needsPhoto } from '@/components/admin/products';
 import type { Admin } from '@/components/admin/use-admin';
+import { formatINR } from '@/lib/catalogue';
 import { alertState, testAlert, turnOffAlerts, turnOnAlerts, type AlertState } from '@/lib/push-client';
 
-export function HomeView({ admin, onEnquiries, onEnquiry, onProducts }: { admin: Admin; onEnquiries: () => void; onEnquiry: (id: string) => void; onProducts: (show: string) => void }) {
+export function HomeView({ admin, onEnquiries, onEnquiry, onProducts, onAdd, onPrices, onGuide }: { onAdd: () => void; onPrices: () => void; onGuide: () => void; admin: Admin; onEnquiries: () => void; onEnquiry: (id: string) => void; onProducts: (show: string) => void }) {
   const waiting = admin.enquiries.filter(e => e.status === 'New');
   const hidden = admin.products.filter(p => p.status === 'Draft').length;
   const noPhoto = admin.products.filter(needsPhoto).length;
+  const week = admin.enquiries.filter(e => e.status !== 'Cancelled' && Date.now() - new Date(e.createdAt).getTime() < 7 * 864e5);
   return <>
-    <h1>{waiting.length ? `${waiting.length} new ${waiting.length === 1 ? 'enquiry' : 'enquiries'} to call` : 'No new enquiries'}</h1>
+    <header className="ad-hero"><h1>{waiting.length ? `${waiting.length} new ${waiting.length === 1 ? 'enquiry' : 'enquiries'} to call` : 'No new enquiries'}</h1>
+      <dl><div><dt>Enquiries, last 7 days</dt><dd>{week.length}</dd></div><div><dt>Their value</dt><dd>{formatINR(week.reduce((n, e) => n + e.total, 0))}</dd></div></dl></header>
+    <div className="ad-quick"><button type="button" onClick={onAdd}><Plus />Add product</button><button type="button" onClick={onPrices}><IndianRupee />Change prices</button><button type="button" onClick={onGuide}><PlayCircle />How to use</button></div>
     <AlertCard admin={admin} promptOnly />
     {admin.enquiries.length > 0 && <section><div className="ad-section-head"><h2>{waiting.length ? 'Waiting for you' : 'Recent enquiries'}</h2><button type="button" onClick={onEnquiries}>See all</button></div>
       <div className="ad-list">{(waiting.length ? waiting : admin.enquiries).slice(0, 5).map(e => <EnquiryRow key={e.id} enquiry={e} onOpen={() => onEnquiry(e.id)} />)}</div></section>}

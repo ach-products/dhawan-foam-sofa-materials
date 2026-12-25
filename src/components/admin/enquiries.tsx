@@ -7,6 +7,8 @@ import { formatINR, primaryImage } from '@/lib/catalogue';
 import { displayPhoto } from '@/lib/photo-url';
 import { ENQUIRY_STATUSES, NEXT_STEP, timeAgo, whatsappLink, type Enquiry } from '@/lib/enquiry';
 
+const STEPS: Enquiry['status'][] = ENQUIRY_STATUSES.filter(s => s !== 'Cancelled');
+
 export function StatusPill({ status }: { status: string }) { return <span className={`ad-pill is-${status.toLowerCase()}`}>{status}</span>; }
 
 export function EnquiryRow({ enquiry, onOpen }: { enquiry: Enquiry; onOpen: () => void }) {
@@ -44,6 +46,7 @@ function EnquiryDetail({ admin, enquiry, onBack }: { admin: Admin; enquiry: Enqu
   return <div className="ad-detail">
     <button type="button" className="ad-back" onClick={onBack}><ChevronLeft size={20} /> Enquiries</button>
     <header className="ad-detail-head"><div><h1>{enquiry.name || enquiry.phone}</h1><p>{enquiry.name && <>{enquiry.phone}<br /></>}{new Date(enquiry.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</p></div><StatusPill status={enquiry.status} /></header>
+    {enquiry.status !== 'Cancelled' && <div className="ad-steps" role="group" aria-label="Enquiry progress">{STEPS.map((step, i) => <button key={step} type="button" className={i <= STEPS.indexOf(enquiry.status) ? 'is-past' : ''} aria-current={step === enquiry.status ? 'step' : undefined} onClick={() => { if (step !== enquiry.status) void move(step); }}><i>{i < STEPS.indexOf(enquiry.status) || enquiry.status === 'Done' ? <Check size={16} /> : i + 1}</i>{step}</button>)}</div>}
     <div className="ad-contact">
       <Button asChild variant="outline"><a href={`tel:${enquiry.phone.replace(/[^\d+]/g, '')}`}><Phone /> Call</a></Button>
       {whatsapp && <Button asChild variant="outline"><a href={whatsapp} target="_blank" rel="noreferrer"><MessageCircle /> WhatsApp</a></Button>}
@@ -60,7 +63,7 @@ function EnquiryDetail({ admin, enquiry, onBack }: { admin: Admin; enquiry: Enqu
       <Textarea rows={2} value={note} onChange={e => setNote(e.target.value)} placeholder="Delivery date, discount agreed, address" aria-label="Your note" />
       {note !== enquiry.adminNote && <Button variant="outline" onClick={async () => { if (await admin.changeEnquiry(enquiry, { adminNote: note })) admin.notify('Note saved'); }}>Save note</Button>}
     </section>
-    <section className="ad-card"><h2>Status</h2><div className="ad-chips is-wrap" role="group" aria-label="Status">{ENQUIRY_STATUSES.map(s => <button key={s} type="button" aria-pressed={enquiry.status === s} onClick={() => { if (s !== enquiry.status) void move(s); }}>{s}</button>)}</div></section>
+    {enquiry.status === 'Cancelled' ? <Button variant="outline" onClick={() => void move('New')}>Open this enquiry again</Button> : enquiry.status !== 'Done' && <Button variant="outline" className="is-danger" onClick={() => void move('Cancelled')}>Cancel enquiry</Button>}
     {next && <div className="ad-actionbar"><Button onClick={() => void move(next.to)}><Check /> {next.label}</Button></div>}
   </div>;
 }

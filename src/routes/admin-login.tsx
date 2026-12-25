@@ -1,9 +1,10 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
-import { Layers3, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { adminLogin } from '@/lib/admin-auth.functions';
+import { LOGIN_DONE_MS, LoginStage, type LoginState } from '@/components/login-stage';
 import { setAdminToken } from '@/lib/admin-session';
 
 export const Route = createFileRoute('/admin-login')({
@@ -15,32 +16,33 @@ function AdminLogin() {
   const navigate = useNavigate();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [state, setState] = useState<LoginState>('idle');
   const [error, setError] = useState('');
 
+  function fail(message: string) { setState('error'); setError(message); }
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true); setError('');
+    setState('busy'); setError('');
     let result: Awaited<ReturnType<typeof adminLogin>>;
-    try { result = await adminLogin({ data: { username, password } }); }
-    catch { setBusy(false); return setError('Could not reach the server. Check your internet and try again.'); }
-    setBusy(false);
-    if (!result.ok) return setError(result.error);
+    try { result = await adminLogin({ data: { username: username.trim(), password } }); }
+    catch { return fail('Could not reach the server. Check your internet and try again.'); }
+    if (!result.ok) return fail(result.error);
+    setState('done');
+    await new Promise(resolve => setTimeout(resolve, LOGIN_DONE_MS));
     setAdminToken(result.token, result.exp);
     const saved = sessionStorage.getItem('admin-return');
     sessionStorage.removeItem('admin-return');
-    void navigate({ to: '/admin', search: saved ? Object.fromEntries(new URLSearchParams(saved)) : {} });
+    void navigate({ to: '/admin', search: saved ? Object.fromEntries(new URLSearchParams(saved)) : {}, replace: true });
   }
 
-  return <div className="page-width login-page admin-login-page">
-    <div className="admin-login-brand"><Layers3 strokeWidth={1.5} /><span>dhawan<span className="brand-small">FOAM & SOFA MATERIALS</span></span></div>
-    <h1><ShieldCheck size={22} /> Admin login</h1>
-    <p className="text-muted-foreground">Sign in with your admin username and password.</p>
-    <form onSubmit={submit} className="admin-login-form">
-      <label>Username<Input required autoFocus autoComplete="username" autoCapitalize="none" value={username} onChange={e => setUsername(e.target.value)} /></label>
-      <label>Password<Input required type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
-      <Button type="submit" disabled={busy || !username || !password}>{busy ? 'Signing in…' : 'Sign in'}</Button>
+  const busy = state === 'busy' || state === 'done';
+  return <LoginStage state={state} title="Admin login" text="Manage products, prices and enquiries.">
+    <form onSubmit={submit} className="login-form">
+      <label>Username<Input required autoComplete="username" autoCapitalize="none" value={username} onChange={e => setUsername(e.target.value)} /></label>
+      <label>Password<span className="login-password"><Input required type={visible ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /><button type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => setVisible(!visible)}>{visible ? <EyeOff size={20} /> : <Eye size={20} />}</button></span></label>
+      {error && <p role="alert" className="login-error">{error}</p>}
+      <Button type="submit" disabled={busy || !username || !password}>{state === 'done' ? 'Welcome' : busy ? 'Signing in…' : 'Sign in'}</Button>
     </form>
-    {error && <p className="login-error">{error}</p>}
-  </div>;
+  </LoginStage>;
 }

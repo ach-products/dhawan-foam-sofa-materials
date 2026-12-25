@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { isValidMobile, setDemoPhone } from '@/lib/mock-auth';
 import { sendOtp, verifyOtp } from '@/lib/otp.functions';
+import { LOGIN_DONE_MS, LoginStage, type LoginState } from '@/components/login-stage';
 import { Button } from '@/components/ui/button';
 
 export const Route = createFileRoute('/login')({
@@ -22,37 +23,45 @@ function Login() {
   const [code, setCode] = useState('');
   const [token, setToken] = useState('');
   const [sent, setSent] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [state, setState] = useState<LoginState>('idle');
   const [error, setError] = useState('');
   const phone = `+91${mobile}`;
+  const busy = state === 'busy' || state === 'done';
 
-  async function handleSendOtp() {
-    if (!isValidMobile(mobile)) return setError('Enter a valid 10-digit mobile number.');
-    setBusy(true); setError('');
-    const result = await sendOtp({ data: { mobile } });
-    setBusy(false);
-    if (!result.sent) return setError(result.error ?? 'Could not send the OTP. Please try again.');
-    setToken(result.token); setSent(true);
+  function fail(message: string) { setState('error'); setError(message); }
+  const offline = 'Could not reach the server. Check your internet and try again.';
+  async function handleSendOtp(e: React.FormEvent) {
+    e.preventDefault();
+    if (!isValidMobile(mobile)) return fail('Enter a valid 10-digit mobile number.');
+    setState('busy'); setError('');
+    try {
+      const result = await sendOtp({ data: { mobile } });
+      if (!result.sent) return fail(result.error ?? 'Could not send the OTP. Please try again.');
+      setToken(result.token); setSent(true); setState('idle');
+    } catch { fail(offline); }
   }
-  async function verify() {
-    setBusy(true); setError('');
-    const result = await verifyOtp({ data: { mobile, otp: code, token } });
-    setBusy(false);
-    if (!result.verified) return setError(result.error ?? 'Incorrect OTP. Please try again.');
-    setDemoPhone(phone); navigate({ to: '/' });
+  async function verify(e: React.FormEvent) {
+    e.preventDefault();
+    setState('busy'); setError('');
+    try {
+      const result = await verifyOtp({ data: { mobile, otp: code, token } });
+      if (!result.verified) return fail(result.error ?? 'Incorrect OTP. Please try again.');
+    } catch { return fail(offline); }
+    setState('done');
+    await new Promise(resolve => setTimeout(resolve, LOGIN_DONE_MS));
+    setDemoPhone(phone); void navigate({ to: '/', replace: true });
   }
 
-  return <div className="page-width login-page">
-    <h1>Login</h1>
-    <p className="text-muted-foreground">{sent ? `Enter the code sent to ${phone}.` : 'Enter your mobile number. We will send you a one-time code.'}</p>
-    {!sent ? <>
-      <div className="phone-row"><span>+91</span><input inputMode="numeric" autoComplete="tel-national" maxLength={10} aria-label="Mobile number" placeholder="98765 43210" value={mobile} onChange={e => setMobile(e.target.value.replace(/\D/g, ''))} /></div>
-      <Button disabled={busy} onClick={handleSendOtp}>{busy ? 'Sending…' : 'Send OTP'}</Button>
-    </> : <>
-      <input inputMode="numeric" autoComplete="one-time-code" maxLength={8} aria-label="OTP code" placeholder="OTP code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} />
-      <Button disabled={busy || code.length < 4} onClick={verify}>{busy ? 'Verifying…' : 'Verify & login'}</Button>
-      <Button variant="link" onClick={() => { setSent(false); setCode(''); }}>Change number</Button>
-    </>}
-    {error && <p className="login-error">{error}</p>}
-  </div>;
+  return <LoginStage embedded state={state} title={sent ? 'Enter your code' : 'Login'} text={sent ? `We sent it by SMS to ${phone}.` : 'See rates and send enquiries. We text you a one-time code.'}>
+    {!sent ? <form key="mobile" className="login-form" onSubmit={handleSendOtp}>
+      <label>Mobile number<span className="login-phone"><b>+91</b><input inputMode="numeric" autoComplete="tel-national" maxLength={10} placeholder="98765 43210" value={mobile} onChange={e => setMobile(e.target.value.replace(/\D/g, ''))} /></span></label>
+      {error && <p role="alert" className="login-error">{error}</p>}
+      <Button type="submit" disabled={busy}>{busy ? 'Sending…' : 'Send code'}</Button>
+    </form> : <form key="code" className="login-form" onSubmit={verify}>
+      <label>Code<input className="login-code" autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={8} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, ''))} /></label>
+      {error && <p role="alert" className="login-error">{error}</p>}
+      <Button type="submit" disabled={busy || code.length < 4}>{state === 'done' ? 'Welcome' : busy ? 'Checking…' : 'Verify and login'}</Button>
+      <Button type="button" variant="link" disabled={busy} onClick={() => { setSent(false); setCode(''); setError(''); setState('idle'); }}>Change number</Button>
+    </form>}
+  </LoginStage>;
 }

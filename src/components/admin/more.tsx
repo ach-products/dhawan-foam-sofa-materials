@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from '@tanstack/react-router';
-import { ChevronRight, Download, LogOut, Plus, Store, Trash2 } from 'lucide-react';
+import { ChevronRight, Download, LogOut, PlayCircle, Plus, Store, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -14,7 +14,7 @@ import { deleteCategory, saveCategory, type Category } from '@/lib/categories.fu
 import { displayPhoto } from '@/lib/photo-url';
 import { categoryStockImage } from '@/lib/product-content';
 
-export function MoreView({ admin }: { admin: Admin }) {
+export function MoreView({ admin, onGuide }: { admin: Admin; onGuide: () => void }) {
   const [editing, setEditing] = useState<Category | 'new' | null>(null);
   function exportProducts() {
     const rows = [['Name', 'Category', 'Type', 'Price', 'Specification', 'Sizes', 'Status'], ...admin.products.map(p => [p.name, p.category, p.type, p.price, p.density, p.sizes, p.status])];
@@ -28,6 +28,7 @@ export function MoreView({ admin }: { admin: Admin }) {
     <section><div className="ad-section-head"><h2>Categories</h2><button type="button" onClick={() => setEditing('new')}><Plus size={16} /> Add</button></div>
       <div className="ad-list">{admin.categories.map(c => <button key={c.name} type="button" className="ad-link" onClick={() => setEditing(c)}><img src={displayPhoto(c.image, 640) || categoryStockImage(c.name) || PLACEHOLDER_IMAGE} alt="" loading="lazy" /><span>{c.name}</span><b>{admin.products.filter(p => p.category === c.name).length}</b><ChevronRight size={18} /></button>)}</div></section>
     <section><div className="ad-section-head"><h2>Shop</h2></div><div className="ad-list">
+      <button type="button" className="ad-link" onClick={onGuide}><PlayCircle size={20} /><span>How to use this app</span><ChevronRight size={18} /></button>
       <Link to="/" className="ad-link"><Store size={20} /><span>Open the website</span><ChevronRight size={18} /></Link>
       <button type="button" className="ad-link" onClick={exportProducts}><Download size={20} /><span>Download price list (Excel)</span><ChevronRight size={18} /></button>
       <button type="button" className="ad-link" onClick={() => void admin.logout()}><LogOut size={20} /><span>Log out</span><ChevronRight size={18} /></button>

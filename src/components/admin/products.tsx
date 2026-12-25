@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Check, Eye, EyeOff, IndianRupee, ListChecks, Package, Search, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -14,14 +14,17 @@ import { deleteProducts, updateProducts } from '@/lib/products.functions';
 import { changePrice, joinPrice, splitPrice, type PriceChange } from '@/lib/price-edit';
 
 type Change = { slug: string; price?: string; status?: 'Published' | 'Draft' };
+// Keeps the search when a product is opened from the list and closed again.
+export const listMemory = { query: '', limit: 40 };
 export const needsPhoto = (p: AdminProduct) => p.images.length === 0 && stockGallery(p).length === 0;
 
-export function ProductsView({ admin, category, show, onCategory, onShow, onEdit }: {
-  admin: Admin; category: string; show: string; onCategory: (c: string) => void; onShow: (s: string) => void; onEdit: (slug: string) => void;
+export function ProductsView({ admin, category, show, onCategory, onShow, onEdit, startSelecting = false }: {
+  admin: Admin; startSelecting?: boolean; category: string; show: string; onCategory: (c: string) => void; onShow: (s: string) => void; onEdit: (slug: string) => void;
 }) {
-  const [query, setQuery] = useState('');
-  const [limit, setLimit] = useState(40);
-  const [selecting, setSelecting] = useState(false);
+  const [query, setQuery] = useState(listMemory.query);
+  const [limit, setLimit] = useState(listMemory.limit);
+  useEffect(() => { listMemory.query = query; listMemory.limit = limit; }, [query, limit]);
+  const [selecting, setSelecting] = useState(startSelecting);
   const [selected, setSelected] = useState<string[]>([]);
   const [dialog, setDialog] = useState<'price' | 'delete' | null>(null);
   const [busy, setBusy] = useState(false);
