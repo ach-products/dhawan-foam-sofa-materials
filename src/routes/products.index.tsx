@@ -1,5 +1,4 @@
-import { createFileRoute, Link } from '@tanstack/react-router';
-import { ArrowLeft } from 'lucide-react';
+import { createFileRoute } from '@tanstack/react-router';
 import { useCatalogue } from '@/components/catalogue-shell';
 import { CatalogueError, CatalogueSkeleton } from '@/components/catalogue-skeleton';
 import { CollectionTabs } from '@/components/collection-tabs';
@@ -16,7 +15,6 @@ function AllProducts() {
   if (failed) return <CatalogueError />;
   return <>
     <CollectionTabs categories={categories} products={products} active="all" />
-    <Link className="back-link page-width" to="/"><ArrowLeft size={15} /> Back to categories</Link>
-    <ProductBrowser heading="Foam & sofa materials" eyebrow="THE COLLECTION" products={products} items={items} add={add} />
+    <ProductBrowser heading="All products" products={products} items={items} add={add} />
   </>;
 }

@@ -40,6 +40,8 @@ use the editor.
 - Show photos through `displayPhoto` (phone-sized copies on Vercel). Connect through `POSTGRES_URL` with `max_pipeline: 1`, as `src/lib/db.server.ts` explains; never the session pooler. A failed load must show `CatalogueError`, never an empty catalogue.
 - Public UI: text is at least 12px and touch targets about 44px on phones. Animate only transform and opacity, and keep the reduced-motion rule in `styles.css` working.
 
+- Listings show one card per range: `src/lib/product-family.ts` groups products that differ only by size, reading their names. A search shows individual products instead, so exact sizes stay findable. Range pictures are `public/product-images/family/<key>.webp`, listed in `src/lib/family-images.json`.
+
 ## Admin panel architecture
 - The admin panel at `/admin` manages real, persistent product data via `src/lib/products.functions.ts` (backed by the `products` table in the production Supabase database) — edits, publishing, and deletes are permanent, not in-memory or demo state.
 - `/admin` requires a real login (`/admin-login`, `src/lib/admin-auth.functions.ts`/`admin-auth.server.ts`), checked against `ADMIN_USERNAME`/`ADMIN_PASSWORD`. A successful login issues a stateless, HMAC-signed session token (5-day expiry, reusing `OTP_SIGNING_SECRET`) stored client-side via `src/lib/admin-session.ts`. Every mutating admin server function (`saveProduct`, `deleteProducts`, `saveCategory`, `deleteCategory`, `listAllProducts`) re-verifies that token server-side (`requireAdmin`) — the client-side route guard in `__root.tsx` is only a UX convenience, not the real protection.

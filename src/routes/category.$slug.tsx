@@ -21,7 +21,6 @@ function CategoryPage() {
   const scoped = products.filter(p => p.category === category.name);
   return <>
     <CollectionTabs categories={categories} products={products} active={category.name} />
-    <Link className="back-link page-width" to="/"><ArrowLeft size={15} /> Back to categories</Link>
-    <ProductBrowser heading={category.name} eyebrow="THE COLLECTION" products={scoped} items={items} add={add} />
+    <ProductBrowser key={category.name} heading={category.name} products={scoped} items={items} add={add} />
   </>;
 }

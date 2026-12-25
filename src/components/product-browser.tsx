@@ -1,38 +1,85 @@
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
-import { ArrowUpRight, Check, ChevronDown, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { ArrowRight, Check, ChevronDown, Plus, Search, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { filterProducts, primaryImage, type Product } from '@/lib/catalogue';
+import familyImages from '@/lib/family-images.json';
+import { filterProducts, formatINR, primaryImage, type Product } from '@/lib/catalogue';
 import { displayPhoto } from '@/lib/photo-url';
 import { productContent } from '@/lib/product-content';
+import { buildFamilies, familyPrice, type ProductFamily } from '@/lib/product-family';
 
 const PAGE_SIZE = 50;
 
-export function ProductBrowser({ heading, eyebrow, products, items, add }: {
+function familyImage(family: ProductFamily): string {
+  const uploaded = family.options.find(o => o.product.images.length > 0)?.product;
+  const isFoamRange = family.options.length > 1 && family.options[0]!.product.category === 'Foams';
+  if (uploaded && !isFoamRange) return primaryImage(uploaded);
+  return familyImages.includes(family.key) ? `/product-images/family/${family.key}.webp` : primaryImage(family.options[0]!.product);
+}
+
+function priceLabel(family: ProductFamily) {
+  const { from, to, unit } = familyPrice(family);
+  return <strong className="product-price">{from === to ? formatINR(from) : `${formatINR(from)} to ${formatINR(to)}`}{unit && <small> / {unit}</small>}</strong>;
+}
+
+function optionSummary({ options, optionName }: ProductFamily): string {
+  const count = `${options.length} ${optionName === 'Pack' ? 'pack sizes' : 'sizes'}`;
+  if (options[0]!.product.category === 'Foams') {
+    const depths = options.map(o => Number(o.label.match(/(\d+) mm$/)?.[1])).filter(Boolean);
+    const thin = Math.min(...depths), thick = Math.max(...depths);
+    return `${count}, ${thin === thick ? thin : `${thin} to ${thick}`} mm thick`;
+  }
+  if (optionName === 'Sold by') return 'By the piece or full box';
+  return options.length <= 3 ? options.map(o => o.label).join(', ') : `${count}, ${options[0]!.label} to ${options.at(-1)!.label}`;
+}
+
+export function ProductBrowser({ heading, products, items, add }: {
   heading: string;
-  eyebrow: string;
   products: Product[]; // already scoped to the current category, or all products
   items: { slug: string; quantity: number }[];
   add: (slug: string, quantity?: number) => void;
 }) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState('Featured');
-  const [filterOpen, setFilterOpen] = useState(false);
-  const [type, setType] = useState('All types');
   const [limit, setLimit] = useState(PAGE_SIZE);
-  const filtered = filterProducts(products, 'All products', query, type);
-  const sorted = sort === 'Name: A–Z' ? [...filtered].sort((a, b) => a.name.localeCompare(b.name)) : sort === 'Name: Z–A' ? [...filtered].sort((a, b) => b.name.localeCompare(a.name)) : filtered;
+  const searching = query.trim() !== '';
+  const families = useMemo(() => {
+    const matches = filterProducts(products, 'All products', query.trim());
+    // A search is usually for one exact size, so show the matching products themselves.
+    const list = searching ? matches.map(product => ({ key: product.slug, title: product.name, optionName: '', options: [{ product, label: '' }] })) : buildFamilies(matches);
+    if (sort === 'Name: A to Z') return [...list].sort((a, b) => a.title.localeCompare(b.title));
+    if (sort === 'Price: low to high') return [...list].sort((a, b) => familyPrice(a).from - familyPrice(b).from);
+    if (sort === 'Price: high to low') return [...list].sort((a, b) => familyPrice(b).to - familyPrice(a).to);
+    return list;
+  }, [products, query, searching, sort]);
 
   return <section className="product-section page-width" id="collection">
-    <div className="section-heading"><div><span className="eyebrow">{eyebrow}</span><h1>{heading}<span>{filtered.length} products</span></h1></div></div>
-    <div className="catalogue-toolbar">
-      <Button variant="ghost" className={filterOpen ? 'filter-toggle active' : 'filter-toggle'} onClick={() => setFilterOpen(!filterOpen)}><SlidersHorizontal /> Filter by <ChevronDown /></Button>
-      <div className="search-box"><Search size={16} /><input aria-label="Search products" placeholder="Search the collection" value={query} onChange={e => setQuery(e.target.value)} />{query && <Button variant="ghost" size="icon" aria-label="Clear search" onClick={() => setQuery('')}><X /></Button>}</div>
-      <label className="sort-control">Sort by <select aria-label="Sort products" value={sort} onChange={e => setSort(e.target.value)}><option>Featured</option><option>Name: A–Z</option><option>Name: Z–A</option></select><ChevronDown size={14} /></label>
+    <div className="listing-head">
+      <h1>{heading}</h1>
+      <p>{searching ? `${families.length} ${families.length === 1 ? 'match' : 'matches'} for “${query.trim()}”` : families.length === products.length ? `${products.length} products` : `${products.length} products in ${families.length} ranges`}</p>
     </div>
-    {filterOpen && <div className="filter-panel"><label>Material type<select value={type} onChange={e => setType(e.target.value)} aria-label="Material type"><option>All types</option>{[...new Set(products.map(p => p.type))].map(t => <option key={t}>{t}</option>)}</select></label><Button variant="link" onClick={() => { setType('All types'); setQuery(''); }}>Reset filters <X /></Button></div>}
-    <div className="product-grid">{sorted.slice(0, limit).map(p => { const selected = items.some(i => i.slug === p.slug); return <article className="product-card" key={p.slug}><div className="product-visual"><Link to="/products/$slug" params={{ slug: p.slug }} aria-label={`View ${p.name}`}><img src={displayPhoto(primaryImage(p), 640)} alt={p.name} loading="lazy" /></Link>{p.tag && <span className="product-tag">{p.tag}</span>}<Button className={selected ? 'add-product is-added' : 'add-product'} variant="ghost" size="icon" title={selected ? 'Add another to enquiry' : 'Add to bulk enquiry'} aria-label={`Add ${p.name} to enquiry`} onClick={() => add(p.slug)}>{selected ? <Check /> : <Plus />}</Button></div><div className="product-info"><span>{p.type}</span><Link to="/products/$slug" params={{ slug: p.slug }}><h3>{p.name}</h3></Link><strong className="product-price">{p.price}</strong>{productContent(p) && <p className="product-headline">{productContent(p)!.headline}</p>}<p>{p.density}<span className="spec-dot">·</span>{p.sizes}</p><Link className="details-link" to="/products/$slug" params={{ slug: p.slug }}>View details <ArrowUpRight size={13} /></Link></div></article>; })}</div>
-    {filtered.length === 0 && <div className="no-results"><Search /><h3>No matching products</h3><Button variant="link" onClick={() => { setQuery(''); setType('All types'); }}>Clear filters <X /></Button></div>}
-    <div className="load-more"><span>Showing {Math.min(limit, filtered.length)} of {filtered.length} products</span>{limit < filtered.length && <Button variant="outline" onClick={() => setLimit(limit + PAGE_SIZE)}>View more <Plus /></Button>}</div>
+    <div className="listing-tools">
+      <div className="search-box"><Search size={18} /><input type="search" enterKeyHint="search" aria-label="Search products" placeholder="Search name, brand or size" value={query} onChange={e => { setQuery(e.target.value); setLimit(PAGE_SIZE); }} />{query && <button type="button" aria-label="Clear search" onClick={() => setQuery('')}><X size={18} /></button>}</div>
+      <label className="sort-control"><span>Sort</span><select aria-label="Sort products" value={sort} onChange={e => setSort(e.target.value)}><option>Featured</option><option>Price: low to high</option><option>Price: high to low</option><option>Name: A to Z</option></select><ChevronDown size={16} /></label>
+    </div>
+    <div className="product-grid">{families.slice(0, limit).map(family => {
+      const first = family.options[0]!.product;
+      const single = family.options.length === 1;
+      const added = family.options.filter(o => items.some(i => i.slug === o.product.slug)).length;
+      const content = productContent(first);
+      return <article className="product-card" key={family.key}>
+        <div className="product-visual"><Link to="/products/$slug" params={{ slug: first.slug }} aria-label={`View ${family.title}`} tabIndex={-1}><img src={displayPhoto(familyImage(family), 640)} alt="" loading="lazy" /></Link>{first.tag && <span className="product-tag">{first.tag}</span>}</div>
+        <div className="product-info">
+          <Link to="/products/$slug" params={{ slug: first.slug }}><h3>{family.title}</h3></Link>
+          {priceLabel(family)}
+          {single ? content && <p>{content.headline}</p> : <p>{optionSummary(family)}</p>}
+          {single
+            ? <Button variant="outline" className={added ? 'card-action is-added' : 'card-action'} aria-label={`Add ${family.title} to enquiry`} onClick={() => add(first.slug)}>{added ? <><Check /> Added</> : <><Plus /> Add</>}</Button>
+            : <Button asChild variant="outline" className={added ? 'card-action is-added' : 'card-action'}><Link to="/products/$slug" params={{ slug: first.slug }}>{added ? <><Check /> {added} added</> : <>Choose size <ArrowRight /></>}</Link></Button>}
+        </div>
+      </article>;
+    })}</div>
+    {families.length === 0 && <div className="no-results"><Search /><h2>Nothing matches “{query}”</h2><p>Try a brand, a material, or just part of the size, like 72*35.</p><Button variant="outline" onClick={() => setQuery('')}>Clear search</Button></div>}
+    {limit < families.length && <div className="load-more"><Button variant="outline" onClick={() => setLimit(limit + PAGE_SIZE)}>View more <Plus /></Button></div>}
   </section>;
 }
